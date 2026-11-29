@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lumenroot: a first-person voxel garden where you plant seeds and they grow into blocks. Wake five blooms without falling into the deep.">
+<meta name="theme-color" content="#0b0a14">
+<title>Lumenroot — a voxel garden that grows</title>
+<style>
+  :root {
+    --ink: #f7eeda;
+    --dim: #b7a9a0;
+    --amber: #ffe2a2;
+    --dew: #9df2df;
+    --panel: rgba(16, 14, 26, 0.72);
+    --line: rgba(247, 238, 218, 0.22);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0a14; }
+  body { font-family: ui-sans-serif, "Segoe UI", Inter, system-ui, sans-serif; color: var(--ink); }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; opacity: 1; transition: opacity 240ms ease; }
+  #hud.dim { opacity: 0; }
+
+  #brand { position: absolute; top: 22px; left: 26px; }
+  #brand h2 { margin: 0; font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-weight: 500;
+    font-size: 17px; letter-spacing: 0.34em; text-transform: uppercase; color: var(--ink); text-shadow: 0 2px 14px rgba(0,0,0,0.55); }
+  #brand p { margin: 6px 0 0; font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); }
+
+  #goals { position: absolute; top: 22px; right: 26px; text-align: right; }
+  #blooms { display: flex; align-items: center; justify-content: flex-end; gap: 7px; font-size: 12px; letter-spacing: 0.1em; color: var(--dim); }
+  #blooms::after { content: attr(data-count); margin-left: 6px; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+  .bloom-pip { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(157, 242, 223, 0.55);
+    background: rgba(157, 242, 223, 0.08); box-shadow: 0 0 10px rgba(157, 242, 223, 0.18); transition: all 240ms ease; }
+  .bloom-pip.awake { background: var(--amber); border-color: #fff3cf; box-shadow: 0 0 16px rgba(255, 226, 162, 0.9); }
+  #timer { margin-top: 8px; font-size: 13px; letter-spacing: 0.22em; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; transform: translate(-50%, -50%); }
+  #ring { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--amber) 0%, rgba(255,240,205,0.16) 0);
+    -webkit-mask: radial-gradient(circle, transparent 0 13px, #000 14px 17px, transparent 18px);
+    mask: radial-gradient(circle, transparent 0 13px, #000 14px 17px, transparent 18px); transition: opacity 120ms linear; }
+  #dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%;
+    background: rgba(255, 246, 226, 0.92); box-shadow: 0 0 6px rgba(0,0,0,0.6); }
+
+  #bottom { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; flex-direction: column;
+    align-items: center; gap: 10px; }
+  #hotbar { display: flex; gap: 8px; }
+  .seed-slot { display: flex; align-items: center; gap: 7px; padding: 7px 12px 7px 9px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel); font-size: 11px; letter-spacing: 0.09em; color: var(--dim);
+    backdrop-filter: blur(6px); transition: all 160ms ease; }
+  .seed-slot .key { font-size: 9px; color: rgba(247,238,218,0.55); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+  .seed-slot .swatch { width: 10px; height: 10px; border-radius: 2px; }
+  .swatch.loam { background: #7c9455; }
+  .swatch.crystal { background: #67dccc; box-shadow: 0 0 8px rgba(103, 220, 204, 0.8); }
+  .swatch.lumen { background: #ffdb8e; box-shadow: 0 0 8px rgba(255, 219, 142, 0.8); }
+  .seed-slot .cost { color: rgba(247,238,218,0.45); font-size: 10px; }
+  .seed-slot.active { color: var(--ink); border-color: rgba(255, 226, 162, 0.65); background: rgba(44, 34, 30, 0.82); }
+  #sap { position: relative; width: 250px; height: 7px; border-radius: 999px; border: 1px solid var(--line); background: rgba(12, 10, 20, 0.66); overflow: hidden; }
+  #sap-fill { position: absolute; inset: 0; width: 55%; background: linear-gradient(90deg, #6fd8c6, #ffe2a2); transition: width 160ms linear; }
+  #sap-text { position: absolute; left: 50%; top: 13px; transform: translateX(-50%); font-size: 10px; letter-spacing: 0.24em;
+    text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  #hint { position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%); font-size: 11px; letter-spacing: 0.1em;
+    color: rgba(247, 238, 218, 0.42); white-space: nowrap; }
+  #toast { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-size: 14px; letter-spacing: 0.08em;
+    color: var(--amber); text-shadow: 0 2px 18px rgba(0,0,0,0.8); opacity: 0; transition: opacity 280ms ease; white-space: nowrap; }
+  #toast.visible { opacity: 1; }
+
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 40px;
+    background: radial-gradient(ellipse at 50% 44%, rgba(9, 8, 16, 0.5), rgba(8, 7, 14, 0.8) 82%);
+    opacity: 0; pointer-events: none; transition: opacity 420ms ease; }
+  .overlay.visible { opacity: 1; }
+  .panel { max-width: 660px; text-align: center; padding: 18px 26px; }
+  .eyebrow { margin: 0 0 14px; font-size: 10.5px; letter-spacing: 0.42em; text-transform: uppercase; color: var(--dew); }
+  .overlay h1 { margin: 0; font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-weight: 500;
+    font-size: clamp(44px, 7vw, 74px); letter-spacing: 0.16em; text-indent: 0.16em; color: #fdf3dd;
+    text-shadow: 0 12px 50px rgba(255, 196, 120, 0.32); }
+  .lede { margin: 18px auto 0; max-width: 545px; font-size: 14.5px; line-height: 1.68; color: #e6d9c6; }
+  .lede b { color: var(--amber); font-weight: 600; }
+  .lede .keys { display: grid; grid-template-columns: auto auto; gap: 6px 22px; justify-content: center; margin-top: 22px;
+    font-size: 12px; letter-spacing: 0.06em; color: var(--dim); }
+  .lede .keys i { font-style: normal; color: var(--ink); letter-spacing: 0.12em; }
+  .foot { margin: 30px 0 0; font-size: 11.5px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(247, 238, 218, 0.72);
+    animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+  .overlay.cover { align-items: flex-start; justify-content: flex-start;
+    background: linear-gradient(104deg, rgba(8, 7, 14, 0.88) 0%, rgba(8, 7, 14, 0.55) 34%, rgba(8, 7, 14, 0.08) 62%, rgba(8, 7, 14, 0.3) 100%); }
+  .overlay.cover .panel { text-align: left; max-width: 430px; padding: 54px 0 0 16px; }
+  .overlay.cover h1 { font-size: clamp(40px, 4.9vw, 58px); letter-spacing: 0.12em; text-indent: 0.12em; }
+  .overlay.cover .lede { max-width: 380px; font-size: 13px; line-height: 1.62; }
+  .overlay.cover .keys { justify-content: flex-start; gap: 4px 16px; margin-top: 16px; font-size: 11px; }
+  .overlay.cover .foot { margin-top: 22px; text-align: left; font-size: 10px; letter-spacing: 0.26em; }
+  .overlay.cover .eyebrow { margin-bottom: 10px; }
+  .overlay.won .eyebrow { color: var(--amber); }
+  .overlay.lost .eyebrow { color: #f2a0a0; }
+  .overlay.lost h1 { text-shadow: 0 12px 50px rgba(160, 90, 120, 0.4); }
+  .scoreline { margin-top: 18px; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); }
+  .scoreline b { color: var(--ink); font-weight: 500; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Lumenroot: a first-person voxel garden where seeds grow into blocks"></canvas>
+
+<div id="hud">
+  <div id="brand">
+    <h2>Lumenroot</h2>
+    <p>nothing is placed · everything grows</p>
+  </div>
+  <div id="goals">
+    <div id="blooms" data-count="0/5">
+      <span class="bloom-pip"></span><span class="bloom-pip"></span><span class="bloom-pip"></span><span class="bloom-pip"></span><span class="bloom-pip"></span>
+    </div>
+    <div id="timer">00:00</div>
+  </div>
+  <div id="crosshair"><div id="ring"></div><div id="dot"></div></div>
+  <div id="toast"></div>
+  <div id="hint">WASD walk · Shift sprint · Space jump · hold LMB break · RMB plant · 1–3 seeds · wheel cycles</div>
+  <div id="bottom">
+    <div id="hotbar">
+      <div class="seed-slot"><span class="key">1</span><span class="swatch loam"></span><span class="name">Loam</span><span class="cost">1 sap</span></div>
+      <div class="seed-slot active"><span class="key">2</span><span class="swatch crystal"></span><span class="name">Crystal</span><span class="cost">2 sap</span></div>
+      <div class="seed-slot"><span class="key">3</span><span class="swatch lumen"></span><span class="name">Lumen</span><span class="cost">3 sap</span></div>
+    </div>
+    <div id="sap"><div id="sap-fill"></div><span id="sap-text">26 sap</span></div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay visible">
+  <div class="panel">
+    <p class="eyebrow" id="overlay-kind">a voxel garden</p>
+    <h1 id="overlay-title">Lumenroot</h1>
+    <p class="lede" id="overlay-body"></p>
+    <p class="foot" id="overlay-foot">Press Enter</p>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
