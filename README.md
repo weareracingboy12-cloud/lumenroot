@@ -2,9 +2,9 @@
 
 **A first-person voxel garden where nothing is placed — everything grows.**
 
-[![best-game-01](https://make.fun/badge/best-game-01.svg)](https://make.fun/c/best-game-01)
-[![rank](https://make.fun/badge/best-game-01/weareracingboy12-cloud/lumenroot/rank.svg)](https://make.fun/c/best-game-01)
-[![reward](https://make.fun/badge/best-game-01/weareracingboy12-cloud/lumenroot/reward.svg)](https://make.fun/c/best-game-01)
+[![make-minecraft-01](https://make.fun/badge/make-minecraft-01.svg)](https://make.fun/bounty/make-minecraft-01)
+[![rank](https://make.fun/badge/make-minecraft-01/weareracingboy12-cloud/lumenroot/rank.svg)](https://make.fun/bounty/make-minecraft-01)
+[![reward](https://make.fun/badge/make-minecraft-01/weareracingboy12-cloud/lumenroot/reward.svg)](https://make.fun/bounty/make-minecraft-01)
 
 Lumenroot is a small floating island of loam and shalestone hung over a starry deep. There is no
 block-placing here: you carry three kinds of seed, you plant them against a block, and each one
