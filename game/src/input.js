@@ -16,7 +16,7 @@ export function createInput(canvas) {
 
   const captureKeys = new Set([
     'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'KeyR', 'Space', 'ShiftLeft', 'ShiftRight',
-    'Digit1', 'Digit2', 'Digit3', 'Enter', 'Escape', 'KeyP',
+    'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Enter', 'Escape', 'KeyP',
   ]);
 
   window.addEventListener('keydown', (event) => {

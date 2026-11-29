@@ -25,6 +25,9 @@ uniform vec3 uHorizon;
 uniform vec3 uBelow;
 uniform vec3 uSunColor;
 uniform vec3 uSunDir;
+uniform vec3 uMoonColor;
+uniform vec3 uMoonDir;
+uniform vec3 uMistColor;
 out vec4 outColor;
 
 float hash13(vec3 p) {
@@ -46,10 +49,18 @@ void main() {
   float facing = max(dot(dir, uSunDir), 0.0);
   col += uSunColor * pow(facing, 26.0) * 0.22;
   col += uSunColor * pow(facing, 1800.0) * 1.1 * smoothstep(-0.12, 0.05, h);
-  // Stars only live under the world: the garden floats, and the deep is full of them.
+  // Stars: thick in the deep under the island, faint survivors in the dusk above it.
   vec3 cell = floor(dir * 230.0);
-  float star = step(0.9958, hash13(cell)) * smoothstep(0.02, -0.22, h);
-  col += vec3(star) * (0.55 + 0.45 * hash13(cell + 7.0));
+  float star = step(0.9955, hash13(cell));
+  float starMask = mix(0.2, 1.0, smoothstep(0.12, -0.16, h));
+  col += vec3(0.74, 0.8, 1.0) * star * starMask * (0.4 + 0.6 * hash13(cell + 7.0));
+  // The moon: a small hard disc with a cool halo, high over the far isle.
+  float moonDot = max(dot(dir, uMoonDir), 0.0);
+  col += uMoonColor * smoothstep(0.9991, 0.99955, moonDot) * 0.95;
+  col += uMoonColor * (pow(moonDot, 700.0) * 0.55 + pow(moonDot, 34.0) * 0.06);
+  // A band of mist at the horizon softens the two islands into the same dusk.
+  float band = exp(-pow((h - 0.012) / 0.055, 2.0));
+  col = mix(col, uMistColor, band * 0.4);
   outColor = vec4(col, 1.0);
 }`;
 
@@ -99,7 +110,7 @@ void main() {
   vColor = aColor;
   vec4 clip = uViewProj * vec4(aPos, 1.0);
   gl_Position = clip;
-  gl_PointSize = clamp(aSize * uScale / max(length(aPos - uEye), 0.4), 1.0, 220.0);
+  gl_PointSize = clamp(aSize * uScale / max(length(aPos - uEye), 0.8), 1.0, 140.0);
 }`;
 
 const POINT_FS = `#version 300 es
@@ -277,6 +288,15 @@ export function createRenderer(canvas) {
     gl.uniform3fv(sky.uniforms.uSunColor, SKY.sun);
     const len = Math.hypot(...SKY.sunDir);
     gl.uniform3f(sky.uniforms.uSunDir, SKY.sunDir[0] / len, SKY.sunDir[1] / len, SKY.sunDir[2] / len);
+    gl.uniform3fv(sky.uniforms.uMoonColor, SKY.moon);
+    gl.uniform3fv(sky.uniforms.uMistColor, SKY.mist);
+    const moonLen = Math.hypot(...SKY.moonDir);
+    gl.uniform3f(
+      sky.uniforms.uMoonDir,
+      SKY.moonDir[0] / moonLen,
+      SKY.moonDir[1] / moonLen,
+      SKY.moonDir[2] / moonLen,
+    );
     gl.bindVertexArray(skyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.depthMask(true);
@@ -320,6 +340,23 @@ export function createRenderer(canvas) {
   /** Upload and draw the merged particle + bloom sprite list, additively blended. */
   function drawPoints(world, particles, time, falling) {
     const out = [];
+    const allAwake = world.blooms.length > 0 && world.blooms.every((b) => b.awake);
+    // Fireflies and spores drift over both islands on their own seeded loops. They are the only
+    // light in the air, and they keep moving even while the run is over.
+    for (const fly of world.fireflies ?? []) {
+      const sway = Math.sin(time * fly.speed + fly.phase);
+      const bob = Math.cos(time * fly.speed * 0.73 + fly.phase * 1.7);
+      const twinkle = 0.5 + 0.5 * Math.sin(time * 1.6 + fly.phase * 2.1);
+      out.push(
+        fly.x + sway * 2.1,
+        fly.y + bob * 1.15,
+        fly.z + Math.cos(time * fly.speed * 0.91 + fly.phase) * 2.1,
+        fly.color[0] * twinkle,
+        fly.color[1] * twinkle,
+        fly.color[2] * twinkle,
+        fly.size * (0.7 + twinkle * 0.5),
+      );
+    }
     // Crystal and loam in free fall: a bright crumb where the block was.
     for (const block of falling ?? []) {
       const warm = block.kind === 4;
@@ -333,9 +370,11 @@ export function createRenderer(canvas) {
     for (const b of world.blooms) {
       const pulse = 0.86 + Math.sin(time * 2.1 + b.phase) * 0.14;
       if (b.awake) {
-        out.push(b.x, b.y, b.z, 1.0, 0.95, 0.8, 1.5 * pulse);
-        out.push(b.x, b.y, b.z, 0.8, 0.62, 0.3, 5.2 * pulse);
-        out.push(b.x, b.y, b.z, 0.42, 0.3, 0.14, 12.5 * pulse);
+        const bloomGain = allAwake ? 1.5 : 1;
+        out.push(b.x, b.y, b.z, 1.0, 0.95, 0.8, 1.5 * pulse * bloomGain);
+        out.push(b.x, b.y, b.z, 0.8, 0.62, 0.3, 5.2 * pulse * bloomGain);
+        out.push(b.x, b.y, b.z, 0.42, 0.3, 0.14, 12.5 * pulse * bloomGain);
+        if (allAwake) out.push(b.x, b.y, b.z, 0.22, 0.16, 0.08, 24 * pulse);
       } else {
         out.push(b.x, b.y, b.z, 0.75, 0.96, 1.0, 1.2 * pulse);
         out.push(b.x, b.y, b.z, 0.3, 0.68, 0.76, 4.2 * pulse);

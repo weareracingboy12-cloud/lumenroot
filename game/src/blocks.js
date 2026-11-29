@@ -1,5 +1,6 @@
 // The garden's materials. Each block knows its own colours per face, how long a hand takes to
-// break it and what it gives back, and nothing else in the game hard-codes a colour.
+// break it and what it gives back, and nothing else in the game hard-codes a colour. The palette
+// runs from wet loam through cold shalestone to the garden's own living lights.
 
 export const AIR = 0;
 export const LOAM = 1;
@@ -7,6 +8,10 @@ export const STONE = 2;
 export const DEEPSTONE = 3;
 export const CRYSTAL = 4;
 export const LUMEN = 5;
+export const MOSS = 6;
+export const FLOWER = 7;
+export const LANTERN = 8;
+export const BELL = 9;
 
 /** Side faces are dimmer than the top; `shade` bakes that into the vertex colour. */
 export const FACE_SHADE = {
@@ -80,6 +85,55 @@ export const BLOCKS = [
     top: [255, 231, 158],
     side: [250, 209, 116],
     bottom: [240, 190, 96],
+  },
+  {
+    id: MOSS,
+    key: 'moss',
+    name: 'mossvelvet',
+    solid: true,
+    hardness: 0.36,
+    sap: 0,
+    glow: 0,
+    top: [98, 158, 96],
+    side: [78, 132, 84],
+    bottom: [60, 104, 70],
+  },
+  {
+    id: FLOWER,
+    key: 'flower',
+    name: 'blossom tuft',
+    solid: true,
+    hardness: 0.28,
+    sap: 1,
+    glow: 0.22,
+    top: [252, 186, 205],
+    side: [196, 214, 132],
+    bottom: [150, 170, 104],
+  },
+  {
+    id: LANTERN,
+    key: 'lantern',
+    name: 'grown lantern',
+    solid: true,
+    hardness: 0.42,
+    // Three lanterns cost three sap and give three back; light that pays for itself, not a farm.
+    sap: 1,
+    glow: 1,
+    top: [255, 224, 156],
+    side: [255, 190, 108],
+    bottom: [238, 158, 82],
+  },
+  {
+    id: BELL,
+    key: 'bell',
+    name: 'moonbell',
+    solid: true,
+    hardness: 0.26,
+    sap: 1,
+    glow: 0.18,
+    top: [190, 174, 255],
+    side: [122, 196, 164],
+    bottom: [104, 158, 138],
   },
 ];
 

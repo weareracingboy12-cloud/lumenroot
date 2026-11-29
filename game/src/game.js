@@ -2,10 +2,10 @@
 // ends when the fifth wakes or when the walker falls past the island's edge, and restarts clean.
 // It owns the world's changes and puts it back exactly as it found it on a new run.
 
-import { AIR, CRYSTAL, LOAM, LUMEN, blockOf, hardnessOf, isSolid, sapOf } from './blocks.js';
-import { BLOOM, PLAYER, SAP, SEEDS, VOID_FALL_Y } from './config.js';
+import { AIR, BELL, CRYSTAL, LANTERN, LOAM, LUMEN, blockOf, hardnessOf, isSolid, sapOf } from './blocks.js';
+import { BLOOM, PLAYER, SAP, SEEDS, VICTORY, VOID_FALL_Y } from './config.js';
 import { createGrowth } from './growth.js';
-import { burst, createParticles, mote, stepParticles } from './particles.js';
+import { burst, createParticles, mote, petal, stepParticles } from './particles.js';
 import { createPlayer, plantCell, raycast, stepPlayer } from './player.js';
 
 export const MODE_TITLE = 'title';
@@ -17,7 +17,17 @@ const PARTICLE_COLORS = {
   [CRYSTAL]: [0.42, 0.95, 0.88],
   [LOAM]: [0.42, 0.55, 0.28],
   [LUMEN]: [1.0, 0.85, 0.5],
+  [LANTERN]: [1.0, 0.74, 0.36],
+  [BELL]: [0.74, 0.68, 1.0],
 };
+
+/** Petals shed by the blooms once the whole garden is awake: rose, amber, dew and moonbell. */
+const PETAL_COLORS = [
+  [1.0, 0.7, 0.82],
+  [1.0, 0.88, 0.56],
+  [0.6, 0.95, 0.86],
+  [0.8, 0.72, 1.0],
+];
 
 export function createGame(world, { audio, hud } = {}) {
   const player = createPlayer(world.spawn);
@@ -25,6 +35,7 @@ export function createGame(world, { audio, hud } = {}) {
   const particles = createParticles();
   const pristine = world.data.slice();
   const sound = audio ?? {};
+  let petalTimer = 0;
   const say = (text) => {
     state.message = text;
     state.messageId += 1;
@@ -91,6 +102,10 @@ export function createGame(world, { audio, hud } = {}) {
     if (mode === MODE_WON) {
       if (state.best === 0 || state.time < state.best) state.best = state.time;
       sound.win?.();
+      // The garden lets go of a whole sky of petals on the winning frame.
+      for (const bloom of world.blooms) {
+        for (let i = 0; i < 18; i += 1) petal(particles.list, bloom.x, bloom.y, bloom.z, PETAL_COLORS[i % PETAL_COLORS.length]);
+      }
     } else {
       sound.fall?.();
     }
@@ -267,6 +282,22 @@ export function createGame(world, { audio, hud } = {}) {
     else if (state.blooms >= BLOOM.count) endRun(MODE_WON, 'blooms');
   }
 
+  /**
+   * The win screen keeps the garden alive: petals drift off every bloom and the whole air keeps
+   * moving while the player looks at what they grew. The run's clock and rules are already stopped.
+   */
+  function celebrate(dt) {
+    petalTimer -= dt;
+    if (petalTimer <= 0) {
+      petalTimer = VICTORY.petalEvery;
+      for (let i = 0; i < world.blooms.length; i += 1) {
+        const bloom = world.blooms[i];
+        petal(particles.list, bloom.x, bloom.y, bloom.z, PETAL_COLORS[i % PETAL_COLORS.length]);
+      }
+    }
+    stepParticles(particles.list, dt);
+  }
+
   function camera() {
     return { eye: player.eye(), yaw: player.yaw, pitch: player.pitch };
   }
@@ -280,6 +311,7 @@ export function createGame(world, { audio, hud } = {}) {
     camera,
     step,
     startRun,
+    celebrate,
     tryPlant: plantSeed,
     cycleSeed,
     selectSeed,

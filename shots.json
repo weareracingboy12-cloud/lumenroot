@@ -1,6 +1,6 @@
 [
   { "name": "1-title.jpg", "label": "title and cover", "query": "?shot=title&seed=7" },
-  { "name": "2-bridge.jpg", "label": "play: a bridge growing east", "query": "?shot=grow&seed=7" },
+  { "name": "2-bridge.jpg", "label": "play: a bridge growing toward the far isle", "query": "?shot=grow&seed=7" },
   { "name": "3-bloom.jpg", "label": "play: a bloom wakes", "query": "?shot=bloom&seed=7" },
-  { "name": "4-fall.jpg", "label": "loss: fallen into the deep", "query": "?shot=fall&seed=7" }
+  { "name": "4-win.jpg", "label": "win: Garden Complete", "query": "?shot=win&seed=7" }
 ]

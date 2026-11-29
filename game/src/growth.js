@@ -2,10 +2,10 @@
 // from the face it was planted on. A floor grows a tower, a wall grows a bridge, a ceiling grows a
 // hanging vine — and cut a stalk at its base and everything above it falls.
 
-import { AIR, CRYSTAL, LOAM, LUMEN, isSolid } from './blocks.js';
+import { AIR, CRYSTAL, LANTERN, LOAM, LUMEN, isSolid } from './blocks.js';
 import { SEEDS } from './config.js';
 
-const FALLING_KINDS = new Set([CRYSTAL, LOAM, LUMEN]);
+const FALLING_KINDS = new Set([CRYSTAL, LOAM, LUMEN, LANTERN]);
 
 export function createGrowth(world) {
   const stalks = [];

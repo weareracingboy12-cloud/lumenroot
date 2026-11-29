@@ -54,6 +54,7 @@
   .swatch.loam { background: #7c9455; }
   .swatch.crystal { background: #67dccc; box-shadow: 0 0 8px rgba(103, 220, 204, 0.8); }
   .swatch.lumen { background: #ffdb8e; box-shadow: 0 0 8px rgba(255, 219, 142, 0.8); }
+  .swatch.lantern { background: linear-gradient(135deg, #fff0bd, #ff9d4d); box-shadow: 0 0 9px rgba(255, 174, 94, 0.85); }
   .seed-slot .cost { color: rgba(247,238,218,0.45); font-size: 10px; }
   .seed-slot.active { color: var(--ink); border-color: rgba(255, 226, 162, 0.65); background: rgba(44, 34, 30, 0.82); }
   #sap { position: relative; width: 250px; height: 7px; border-radius: 999px; border: 1px solid var(--line); background: rgba(12, 10, 20, 0.66); overflow: hidden; }
@@ -92,6 +93,13 @@
   .overlay.cover .foot { margin-top: 22px; text-align: left; font-size: 10px; letter-spacing: 0.26em; }
   .overlay.cover .eyebrow { margin-bottom: 10px; }
   .overlay.won .eyebrow { color: var(--amber); }
+  /* The win screen steps back: the garden in full bloom stays visible behind the words. */
+  .overlay.won.garden { align-items: flex-end;
+    background: linear-gradient(180deg, rgba(8, 7, 14, 0) 0%, rgba(8, 7, 14, 0.04) 44%, rgba(8, 7, 14, 0.78) 100%); }
+  .overlay.won.garden .panel { padding-bottom: 6px; max-width: 760px; }
+  .overlay.won.garden h1 { font-size: clamp(32px, 4.4vw, 56px); text-shadow: 0 6px 34px rgba(0, 0, 0, 0.8), 0 0 70px rgba(255, 206, 134, 0.5); }
+  .overlay.won.garden .lede { margin-top: 10px; max-width: 640px; color: #f0e3cd; }
+  .overlay.won.garden .foot { margin-top: 16px; }
   .overlay.lost .eyebrow { color: #f2a0a0; }
   .overlay.lost h1 { text-shadow: 0 12px 50px rgba(160, 90, 120, 0.4); }
   .scoreline { margin-top: 18px; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); }
@@ -114,12 +122,13 @@
   </div>
   <div id="crosshair"><div id="ring"></div><div id="dot"></div></div>
   <div id="toast"></div>
-  <div id="hint">WASD walk · Shift sprint · Space jump · hold LMB break · RMB plant · 1–3 seeds · wheel cycles</div>
+  <div id="hint">WASD walk · Shift sprint · Space jump · hold LMB break · RMB plant · 1–4 seeds · wheel cycles</div>
   <div id="bottom">
     <div id="hotbar">
       <div class="seed-slot"><span class="key">1</span><span class="swatch loam"></span><span class="name">Loam</span><span class="cost">1 sap</span></div>
       <div class="seed-slot active"><span class="key">2</span><span class="swatch crystal"></span><span class="name">Crystal</span><span class="cost">2 sap</span></div>
       <div class="seed-slot"><span class="key">3</span><span class="swatch lumen"></span><span class="name">Lumen</span><span class="cost">3 sap</span></div>
+      <div class="seed-slot"><span class="key">4</span><span class="swatch lantern"></span><span class="name">Lantern</span><span class="cost">3 sap</span></div>
     </div>
     <div id="sap"><div id="sap-fill"></div><span id="sap-text">26 sap</span></div>
   </div>

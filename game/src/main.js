@@ -2,7 +2,7 @@
 // steps. ?seed=N fixes the garden; ?shot=title|grow|bloom|fall stages a scene for a screenshot and
 // sets window.__shotReady when the frame is painted.
 
-import { BEST_KEY, MAX_FRAME, STEP } from './config.js';
+import { BEST_KEY, MAX_FRAME, STEP, VICTORY } from './config.js';
 import { createAudio } from './audio.js';
 import { createGame, MODE_LOST, MODE_PLAY, MODE_TITLE, MODE_WON } from './game.js';
 import { createHud, formatTime } from './hud.js';
@@ -19,7 +19,8 @@ const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() 
 
 const canvas = document.getElementById('view');
 const hud = createHud();
-const audio = createAudio();
+// A screenshot page is not a play session: staged scenes should not try to open the audio device.
+const audio = shot ? {} : createAudio();
 const world = createWorld(seed);
 const renderer = createRenderer(canvas);
 const game = createGame(world, { audio, hud });
@@ -47,10 +48,11 @@ window.__lumenroot = { game, world, renderer, seed };
 const TITLE_BODY = `
   A garden of loam and dewcrystal, hanging over a starry deep.<br>
   You cannot place blocks here — you plant seeds, and they <b>grow</b>.<br>
-  Wake all <b>five bloom lights</b> without falling off the island.
+  Wake all <b>five bloom lights</b> without falling off the island: two of them wait on the far
+  isle, across a gap only a grown bridge can cross.
   <div class="keys">
     <span><i>WASD</i> walk · <i>Space</i> jump</span><span><i>Hold left</i> break · <i>Right</i> plant</span>
-    <span><i>1 2 3</i> loam · crystal · lumen</span><span><i>Wheel</i> cycles seeds</span>
+    <span><i>1 2 3 4</i> seeds</span><span><i>Wheel</i> cycles seeds</span>
   </div>`;
 
 hud.showOverlay('title', 'Lumenroot', TITLE_BODY, 'Click or press Enter to plant your first seed');
@@ -58,9 +60,9 @@ hud.showOverlay('title', 'Lumenroot', TITLE_BODY, 'Click or press Enter to plant
 function titleCamera() {
   const t = performance.now() / 1000;
   const angle = -1.05 + Math.sin(t * 0.05) * 0.2;
-  const radius = 68;
-  const eye = [60 + Math.cos(angle) * radius, 50 + Math.sin(t * 0.07) * 2.5, 60 + Math.sin(angle) * radius];
-  const target = [58, 33, 60];
+  const radius = 78;
+  const eye = [60 + Math.cos(angle) * radius, 52 + Math.sin(t * 0.07) * 2.5, 60 + Math.sin(angle) * radius];
+  const target = [86, 34, 60];
   const dx = target[0] - eye[0];
   const dy = target[1] - eye[1];
   const dz = target[2] - eye[2];
@@ -68,15 +70,30 @@ function titleCamera() {
   return { eye, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, flat) };
 }
 
+/** The win camera: a slow, wide orbit of both islands, so the whole garden in bloom is in frame. */
+function winCamera(seconds) {
+  const angle = -1.15 + seconds * VICTORY.orbitSpeed;
+  const eye = [
+    90 + Math.cos(angle) * VICTORY.orbitRadius,
+    VICTORY.orbitHeight + Math.sin(seconds * 0.3) * 1.8,
+    62 + Math.sin(angle) * VICTORY.orbitRadius,
+  ];
+  const target = [88, 34, 62];
+  const dx = target[0] - eye[0];
+  const dy = target[1] - eye[1];
+  const dz = target[2] - eye[2];
+  return { eye, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) };
+}
+
 let shotCamera = null;
 
 function overlayFor(kind, state) {
   if (kind === MODE_WON) {
     const best = state.best > 0 ? formatTime(state.best) : formatTime(state.time);
-    hud.showOverlay('won', 'The garden is awake', `
-      Five blooms are lit and the deep has a little more light in it.
+    hud.showOverlay('won', 'Garden Complete', `
+      All five blooms are awake, the far isle is lit, and the air is full of petals.
       <div class="scoreline">time <b>${formatTime(state.time)}</b> · best <b>${best}</b></div>`,
-    'Press R to grow another garden');
+    'Press R to grow another garden', 'garden');
   } else {
     hud.showOverlay('lost', 'You fell into the deep', `
       The island kept its blooms. The walker did not.
@@ -88,7 +105,15 @@ function overlayFor(kind, state) {
 function runShot(name) {
   const staged = stageShot(name, { game, world, hud, seed, variant });
   shotCamera = staged?.camera ?? null;
-  if (staged?.overlay) hud.showOverlay(staged.overlay.kind, staged.overlay.title, staged.overlay.body, staged.overlay.foot);
+  if (staged?.overlay) {
+    hud.showOverlay(
+      staged.overlay.kind,
+      staged.overlay.title,
+      staged.overlay.body,
+      staged.overlay.foot,
+      staged.overlay.extra ?? '',
+    );
+  }
   else if (staged?.title) hud.showOverlay('title', 'Lumenroot', TITLE_BODY, 'Click or press Enter to plant your first seed', 'cover');
   else hud.hideOverlay();
   hud.setPlaying(!staged?.overlay && !staged?.title);
@@ -152,6 +177,7 @@ function runLoop() {
       if (input.takePressed('Digit1')) game.selectSeed(0);
       if (input.takePressed('Digit2')) game.selectSeed(1);
       if (input.takePressed('Digit3')) game.selectSeed(2);
+      if (input.takePressed('Digit4')) game.selectSeed(3);
       if (input.takePlace()) game.tryPlant();
     }
 
@@ -184,15 +210,20 @@ function runLoop() {
     }
     if (state.mode !== lastMode) lastMode = state.mode;
 
+    if (state.mode === MODE_WON) game.celebrate(delta);
+
     renderer.sync(world);
     hud.update(state, delta);
+    const seconds = now / 1000;
+    const camera =
+      state.mode === MODE_TITLE ? titleCamera() : state.mode === MODE_WON ? winCamera(seconds) : game.camera();
     renderer.draw({
       world,
-      camera: state.mode === MODE_TITLE ? titleCamera() : game.camera(),
+      camera,
       target: state.mode === MODE_PLAY ? state.target : null,
       particles: state.particles,
       falling: game.growth.falling,
-      time: now / 1000,
+      time: seconds,
     });
     input.endFrame();
   }

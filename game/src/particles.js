@@ -35,6 +35,26 @@ export function burst(list, x, y, z, color, count = 14, speed = 3.2, size = 0.13
   }
 }
 
+/**
+ * One petal let go by an awakened bloom: a slow, side-slipping fall, bright enough to read against
+ * the dark. Used for the win celebration, where the whole garden is shedding light.
+ */
+export function petal(list, x, y, z, color) {
+  add(list, {
+    x: x + (Math.random() - 0.5) * 1.4,
+    y: y + (Math.random() - 0.5) * 1.2,
+    z: z + (Math.random() - 0.5) * 1.4,
+    vx: (Math.random() - 0.5) * 0.42,
+    vy: -0.1 - Math.random() * 0.32,
+    vz: (Math.random() - 0.5) * 0.42,
+    life: 3.4 + Math.random() * 3.2,
+    maxLife: 6.6,
+    color,
+    size: 0.08 + Math.random() * 0.08,
+    gravity: 0.28,
+  });
+}
+
 /** One mote of light, drifting up: used for bloom auras and growing stalks. */
 export function mote(list, x, y, z, color, spread = 0.6, rise = 0.5) {
   add(list, {

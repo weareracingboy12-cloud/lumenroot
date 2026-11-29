@@ -86,6 +86,23 @@ const planted = await page.evaluate(() => {
 check('a seed is planted', planted.ok, `target ${planted.target}`);
 check('the stalk grows blocks', planted.after > planted.before, `crystal ${planted.before} → ${planted.after}`);
 
+// The fourth seed: lanterns grow the garden's own light, block by block.
+const lantern = await page.evaluate(() => {
+  const { game, world } = window.__lumenroot;
+  game.player.teleport(world.spawn.x, world.spawn.y, world.spawn.z);
+  game.player.pitch = -1.2;
+  game.state.seedIndex = 3;
+  game.state.sap = 46;
+  game.state.target = null;
+  game.step(1 / 60, { move: { forward: 0, strafe: 0, jump: false, sprint: false }, dig: false });
+  const before = world.data.reduce((n, v) => n + (v === 8 ? 1 : 0), 0);
+  const ok = game.tryPlant();
+  game.settle();
+  const after = world.data.reduce((n, v) => n + (v === 8 ? 1 : 0), 0);
+  return { ok, before, after };
+});
+check('a lantern seed grows glowing lanterns', lantern.ok && lantern.after > lantern.before, `lanterns ${lantern.before} → ${lantern.after}`);
+
 // Waking a bloom: grow a crystal right beside one.
 const bloom = await page.evaluate(() => {
   const { game, world } = window.__lumenroot;
@@ -120,6 +137,32 @@ const restarted = await page.evaluate(() => {
   return { mode: game.state.mode, blooms: game.state.blooms, time: game.state.time, broken, fresh };
 });
 check('restart restores the garden', restarted.mode === 'play' && restarted.blooms === 0 && restarted.time === 0, JSON.stringify(restarted));
+
+// The far isle: two blooms on it, an unjumpable gap, and a bridge that can really be grown across.
+const far = await page.evaluate(() => {
+  const { game, world } = window.__lumenroot;
+  const farBlooms = world.blooms.filter((b) => b.isle === 'far').length;
+  let rimX = -1;
+  for (let x = 100; x >= 80; x -= 1) {
+    if (world.topAt(x, 62) >= 0) { rimX = x; break; }
+  }
+  let shoreX = -1;
+  for (let x = rimX + 1; x < world.size.x; x += 1) {
+    if (world.topAt(x, 62) >= 0) { shoreX = x; break; }
+  }
+  let open = 0;
+  for (let x = rimX + 1; x < shoreX; x += 1) if (world.topAt(x, 62) < 0) open += 1;
+  // Grow a crystal from the rim's east face and let it settle, exactly as a player's seed would.
+  const y = world.topAt(rimX, 62);
+  game.state.sap = 46;
+  game.growth.plant(4, { x: rimX + 1, y, z: 62 }, [1, 0, 0], 16, 0.02, 0);
+  game.settle();
+  const bridge = world.get(shoreX - 1, y, 62);
+  return { farBlooms, gap: open, bridge, rimX, shoreX, y };
+});
+check('two blooms wait on the far isle', far.farBlooms === 2, `${far.farBlooms} far blooms`);
+check('the gap is wider than a jump', far.gap >= 8, `${far.gap} open columns`);
+check('a grown bridge reaches the far isle', far.bridge === 4, `block at ${far.shoreX - 1},${far.y},62 is ${far.bridge}`);
 
 // Winning: wake all five blooms.
 const won = await page.evaluate(() => {

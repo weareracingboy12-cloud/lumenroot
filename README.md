@@ -6,10 +6,12 @@
 [![rank](https://make.fun/badge/make-minecraft-01/weareracingboy12-cloud/lumenroot/rank.svg)](https://make.fun/bounty/make-minecraft-01)
 [![reward](https://make.fun/badge/make-minecraft-01/weareracingboy12-cloud/lumenroot/reward.svg)](https://make.fun/bounty/make-minecraft-01)
 
-Lumenroot is a small floating island of loam and shalestone hung over a starry deep. There is no
-block-placing here: you carry three kinds of seed, you plant them against a block, and each one
-**grows** a stalk away from the face it was planted on. A floor grows a tower, a wall grows a bridge,
-and a ceiling grows a hanging vine. Wake all five bloom lights without falling off the island.
+Lumenroot is a small floating island of loam and shalestone hung over a starry deep, with a second,
+far isle across a gap no jump can cross. There is no block-placing here: you carry four kinds of
+seed, you plant them against a block, and each one **grows** a stalk away from the face it was
+planted on. A floor grows a tower, a wall grows a bridge, and a ceiling grows a hanging vine. Two of
+the five blooms wait on the far isle, so the way to win is to grow a crystal bridge over the deep.
+Wake all five without falling off the island.
 
 ## Play
 
@@ -32,7 +34,7 @@ browser's own WebGL2.
 | `Space` | Jump |
 | Hold left mouse | Break the aimed block (crystals give sap back) |
 | Right mouse | Plant the selected seed on the aimed face |
-| `1` `2` `3` | Loam (1 sap) · Crystal (2 sap) · Lumen (3 sap) |
+| `1` `2` `3` `4` | Loam (1 sap) · Crystal (2 sap) · Lumen (3 sap) · Lantern (3 sap) |
 | Mouse wheel | Cycle seeds |
 | `Enter` / click | Start a run |
 | `R` | Restart after a win or a fall |
@@ -41,9 +43,11 @@ browser's own WebGL2.
 
 - **Sap** is the one resource. Every block a seed grows costs it, and it refills slowly; breaking
   dewcrystal gives it back.
-- **Seeds grow.** A crystal stalk reaches 16 blocks, so the way to a bloom on a far shard is to
-  plant on a wall and let the bridge build itself.
-- **Blooms wake** when a grown block lands within reach of one. Five wake the garden and end the run.
+- **Seeds grow.** A crystal stalk reaches 16 blocks, so the way across the unjumpable gap to the
+  far isle is to plant on the east rim and let the bridge build itself. A lantern seed grows its
+  own short post of light for the trip after dusk.
+- **Blooms wake** when a grown block lands within reach of one. Two sit on the far isle; all five
+  wake the garden, fill the air with petals and show the Garden Complete screen.
 - **Cut a stalk at its base** and everything above it falls, so the garden can be reshaped (and
   occasionally collapses under you).
 - **Win** by waking all five blooms; **lose** by falling past the island's edge, or by spending your
@@ -54,7 +58,7 @@ browser's own WebGL2.
 ```
 game/            the playable game: index.html and its ES modules
   src/           world, mesher, renderer, player, growth, blocks, hud, audio, shots
-screenshots/     four real renders of the game, the title first
+screenshots/     four real renders of the game, the title first and the win last
 shots.json       the staged scenes tools/shoot.mjs photographs
 serve.ts         a development static server for game/
 main.ts          the hand-in program: copies game/ and screenshots/ and writes dossier.json
